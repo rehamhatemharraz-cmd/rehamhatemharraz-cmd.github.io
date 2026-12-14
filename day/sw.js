@@ -1,5 +1,5 @@
 // Network first, cache as fallback so the app opens offline.
-const C = "dayplan-v2";
+const C = "dayplan-v3";
 self.addEventListener("install", e => self.skipWaiting());
 self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
 self.addEventListener("fetch", e => {
