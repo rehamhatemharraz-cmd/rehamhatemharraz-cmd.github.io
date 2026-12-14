@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Day Plan">
+<meta name="theme-color" content="#f6f5f2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>Day Plan</title>
+<style>
+  :root {
+    --bg: #f6f5f2; --card: #ffffff; --ink: #1c1c1e; --muted: #8a8a8e; --line: #e8e6e1;
+    --accent: #2f5bea; --soft: #eef2fe;
+    --cfa: #2f5bea; --work: #8e8e93; --training: #2fa36b; --commute: #e8892c;
+    --personal: #d4a017; --off: #d4569a; --prayer: #8a5cd6; --sleep: #2a9d9a;
+    --r: 18px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #121212; --card: #1c1c1e; --ink: #f2f2f7; --muted: #8e8e93; --line: #2c2c2e;
+            --accent: #6d8dff; --soft: #1f2640; }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; }
+  .wrap { max-width: 520px; margin: 0 auto;
+    padding: calc(env(safe-area-inset-top) + 18px) 18px calc(env(safe-area-inset-bottom) + 28px); }
+  header .date { color: var(--muted); font-size: 14px; font-weight: 600; letter-spacing: .02em; text-transform: uppercase; }
+  header h1 { margin: 2px 0 12px; font-size: 32px; letter-spacing: -.02em; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+  .chip { background: var(--card); border: 1px solid var(--line); border-radius: 999px;
+    padding: 6px 12px; font-size: 13px; color: var(--muted); }
+  .chip b { color: var(--ink); font-weight: 600; }
+
+  .now { background: var(--card); border-radius: var(--r); padding: 18px; margin-bottom: 14px;
+    box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+  .now .label { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .now .title { font-size: 22px; font-weight: 700; margin: 4px 0 2px; letter-spacing: -.01em; }
+  .now .range { color: var(--muted); font-size: 14px; }
+  .bar { height: 6px; background: var(--line); border-radius: 99px; margin: 14px 0 12px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; transition: width .6s; }
+  .next { display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    background: var(--soft); border-radius: 12px; padding: 10px 12px; font-size: 14px; }
+  .next .in { font-weight: 700; color: var(--accent); white-space: nowrap; }
+
+  .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin: 18px 0 10px; }
+  .days button { border: 0; background: var(--card); color: var(--ink); border-radius: 12px;
+    padding: 9px 0 8px; font: inherit; font-size: 13px; font-weight: 600; }
+  .days button small { display: block; font-size: 10px; color: var(--muted); font-weight: 500; }
+  .days button.sel { background: var(--ink); color: var(--bg); }
+  .days button.sel small { color: var(--bg); opacity: .7; }
+  .days button.today:not(.sel) { box-shadow: inset 0 0 0 1.5px var(--accent); }
+
+  .list { background: var(--card); border-radius: var(--r); padding: 6px 0; }
+  .row { display: grid; grid-template-columns: 74px 4px 1fr 18px; gap: 12px; align-items: center;
+    padding: 11px 16px; position: relative; }
+  .row + .row::before { content: ""; position: absolute; left: 106px; right: 16px; top: 0; border-top: 1px solid var(--line); }
+  .row .t { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; line-height: 1.25; }
+  .row .t b { color: var(--ink); font-weight: 600; font-size: 14px; display: block; }
+  .row .dot { width: 4px; height: 30px; border-radius: 4px; }
+  .row .name { font-size: 15px; }
+  .row .bell { color: var(--muted); font-size: 12px; text-align: right; }
+  .row.past { opacity: .42; }
+  .row.cur { background: var(--soft); }
+  .row.cur .name { font-weight: 700; }
+
+  h2 { font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+    color: var(--muted); margin: 26px 4px 8px; }
+  .card { background: var(--card); border-radius: var(--r); padding: 16px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .grid div span { display: block; font-size: 12px; color: var(--muted); }
+  .grid div b { font-size: 20px; font-variant-numeric: tabular-nums; }
+  .note { font-size: 13px; color: var(--muted); margin: 12px 0 0; }
+  .btn { display: block; text-align: center; text-decoration: none; background: var(--accent); color: #fff;
+    border-radius: 14px; padding: 14px; font-weight: 600; margin-top: 4px; }
+  .link { display: block; text-align: center; color: var(--accent); text-decoration: none; font-size: 14px; margin-top: 12px; }
+  .hint { font-size: 13px; color: var(--muted); margin: 12px 2px 0; }
+  .install { display: none; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--muted); margin-top: 10px; }
+  .legend span::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 3px;
+    margin-right: 5px; background: var(--c); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="date" id="date"></div>
+    <h1 id="greet">Today</h1>
+    <div class="chips" id="chips"></div>
+  </header>
+
+  <section class="now" id="now"></section>
+
+  <div class="days" id="days"></div>
+  <div class="list" id="list"></div>
+  <div class="legend" id="legend"></div>
+
+  <h2>This month</h2>
+  <div class="card">
+    <div class="grid" id="month"></div>
+    <div id="notes"></div>
+  </div>
+
+  <h2>Reminders</h2>
+  <div class="card">
+    <a class="btn" id="sub" href="#">Add reminders to iPhone Calendar</a>
+    <a class="link" id="imp" href="reminders.ics">Or import once instead</a>
+    <p class="hint">Alerts fire 30 minutes before every block with a bell, and times move each month with sunrise.
+      When you subscribe, make sure <b>Remove Alerts</b> is switched off. The calendar refreshes itself on the 1st of each month.</p>
+  </div>
+
+  <div class="install" id="install">
+    <h2>Install</h2>
+    <div class="card"><p class="hint" style="margin:0">In Safari, tap <b>Share</b>, then <b>Add to Home Screen</b> to open this like an app.</p></div>
+  </div>
+</div>
+
+<script src="plan.js"></script>
+<script>
+const COLORS = { cfa: "CFA", work: "Work", training: "Training", commute: "Commute",
+  personal: "Personal", off: "Off", prayer: "Prayer", sleep: "Sleep" };
+const DAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const DAYL = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+let selected = null;
+
+const mins = s => { const [h, m] = s.split(":").map(Number); return h * 60 + m; };
+const fmt = s => { let [h, m] = s.split(":").map(Number);
+  h = h % 12 || 12; return `${h}:${String(m).padStart(2, "0")}`; };
+const ampm = s => (Number(s.split(":")[0]) >= 12 ? " pm" : " am");
+const dur = m => m < 60 ? `${m} min` : `${Math.floor(m / 60)}h${m % 60 ? " " + (m % 60) + "m" : ""}`;
+
+const periodFor = d => DayPlan.planFor(d);
+
+function renderNow(blocks, nowMin) {
+  const el = document.getElementById("now");
+  const cur = blocks.find(b => mins(b.s) <= nowMin && nowMin < Math.max(mins(b.e), mins(b.s) + 1));
+  const nxt = blocks.find(b => mins(b.s) > nowMin);
+  let html = "";
+  if (cur) {
+    const s = mins(cur.s), e = mins(cur.e), pct = e > s ? Math.min(100, (nowMin - s) / (e - s) * 100) : 100;
+    html += `<div class="label">Now</div><div class="title">${cur.t}</div>
+      <div class="range">${fmt(cur.s)} to ${fmt(cur.e)}${ampm(cur.e)} · ${dur(Math.max(0, e - nowMin))} left</div>
+      <div class="bar"><i style="width:${pct}%"></i></div>`;
+  } else if (nxt) {
+    html += `<div class="label">Up next</div><div class="title">${nxt.t}</div>
+      <div class="range">${fmt(nxt.s)}${ampm(nxt.s)}</div><div class="bar"><i style="width:0"></i></div>`;
+  } else {
+    html += `<div class="label">Done for today</div><div class="title">Sleep well</div>
+      <div class="range">Tomorrow starts at ${fmt(periodFor(new Date(Date.now() + 864e5)).wake)} am</div>`;
+  }
+  if (cur && nxt) html += `<div class="next"><span>Next: ${nxt.t}</span><span class="in">in ${dur(mins(nxt.s) - nowMin)}</span></div>`;
+  el.innerHTML = html;
+}
+
+function renderList(blocks, isToday, nowMin) {
+  document.getElementById("list").innerHTML = blocks.map(b => {
+    const s = mins(b.s), e = mins(b.e);
+    const cls = !isToday ? "" : (e <= nowMin && e > s) || (e === s && s < nowMin) ? "past" :
+      (s <= nowMin && nowMin < e) ? "cur" : "";
+    const t = b.s === b.e ? `<b>${fmt(b.s)}</b>${ampm(b.s).trim()}` : `<b>${fmt(b.s)}</b>to ${fmt(b.e)}`;
+    return `<div class="row ${cls}"><div class="t">${t}</div>
+      <div class="dot" style="background:var(--${b.k})"></div>
+      <div class="name">${b.t}</div><div class="bell">${b.a ? "🔔" : ""}</div></div>`;
+  }).join("");
+}
+
+function render() {
+  const now = new Date(), nowMin = now.getHours() * 60 + now.getMinutes(), today = now.getDay();
+  if (selected === null) selected = today;
+  const p = periodFor(now);
+  const blocks = p.days[String(selected)];
+
+  document.getElementById("date").textContent =
+    now.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+  document.getElementById("greet").textContent = selected === today ? "Today" : DAYL[selected];
+  document.getElementById("chips").innerHTML =
+    `<span class="chip">Wake <b>${fmt(p.wake)} am</b></span>
+     <span class="chip">Lights out <b>${fmt(p.lightsOut)} pm</b></span>`;
+
+  renderNow(p.days[String(today)], nowMin);
+  document.getElementById("days").innerHTML = DAY.map((d, i) =>
+    `<button class="${i === selected ? "sel" : ""} ${i === today ? "today" : ""}" data-d="${i}">${d}<small>${i === today ? "today" : ""}&nbsp;</small></button>`).join("");
+  renderList(blocks, selected === today, nowMin);
+
+  document.getElementById("month").innerHTML = `
+    <div><span>Earliest sunrise</span><b>${fmt(p.earliestSunrise)}</b></div>
+    <div><span>CFA hours / week</span><b>${p.cfaHoursPerWeek}</b></div>
+    <div><span>Gym</span><b>${p.mode === "evening" ? "Evenings" : "Mornings"}</b></div>
+    <div><span>Times change on</span><b>${new Date(new Date(p.end + "T12:00").getTime() + 864e5).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</b></div>`;
+  document.getElementById("notes").innerHTML = p.notes.map(n => `<p class="note">${n}</p>`).join("");
+}
+
+document.getElementById("days").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  selected = Number(b.dataset.d); render();
+});
+document.getElementById("legend").innerHTML =
+  Object.entries(COLORS).map(([k, v]) => `<span style="--c:var(--${k})">${v}</span>`).join("");
+
+const icsUrl = new URL("reminders.ics", location.href);
+document.getElementById("sub").href = "webcal://" + icsUrl.host + icsUrl.pathname;
+
+const standalone = window.navigator.standalone || matchMedia("(display-mode: standalone)").matches;
+if (!standalone) document.getElementById("install").style.display = "block";
+
+render(); setInterval(render, 30000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) render(); });
+
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+</script>
+</body>
+</html>
